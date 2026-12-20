@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Graph Operations</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="graph-page">
+<nav>
+    <a href="/">Home</a>
+    <a href="/profile">Profile</a>
+    <a href="/works">Works</a>
+    <a href="/contact">Contact</a>
+</nav>
+<div class="container">
+
+    <div class="header">
+        <h1>Graph Operations</h1>
+        <p>Explore vertices, edges, weights, and graph representations.</p>
+    </div>
+
+    <div class="stats">
+        <div class="stat-card">
+            <p>Total Vertices</p>
+            <h2>{{ total_vertices }}</h2>
+        </div>
+
+        <div class="stat-card">
+            <p>Total Edges</p>
+            <h2>{{ total_edges }}</h2>
+        </div>
+
+        <div class="stat-card">
+            <p>Graph Type</p>
+            <h2>{{ "Directed" if directed else "Undirected" }}</h2>
+        </div>
+    </div>
+
+    <div class="main-content">
+
+        <div class="controls">
+
+            <div class="card">
+                <h2>Add Vertex</h2>
+                <p>Add a new vertex to your graph.</p>
+
+                <form method="POST">
+                    <input type="hidden" name="action" value="add_vertex">
+
+                    <label>Vertex Name</label>
+                    <input type="text" name="vertex" placeholder="e.g. A, B, C" required>
+
+                    <button type="submit">Add Vertex</button>
+                </form>
+            </div>
+
+            <div class="card">
+                <h2>Remove Vertex</h2>
+                <p>Remove a vertex and its connected edges.</p>
+
+                <form method="POST">
+                    <input type="hidden" name="action" value="remove_vertex">
+
+                    <label>Vertex Name</label>
+                    <input type="text" name="vertex" placeholder="e.g. A" required>
+
+                    <button type="submit" class="danger">Remove Vertex</button>
+                </form>
+            </div>
+
+            <div class="card">
+                <h2>Add Edge</h2>
+                <p>Connect two existing vertices.</p>
+
+                <form method="POST">
+                    <input type="hidden" name="action" value="add_edge">
+
+                    <label>Source Vertex</label>
+                    <input type="text" name="source" placeholder="e.g. A" required>
+
+                    <label>Destination Vertex</label>
+                    <input type="text" name="destination" placeholder="e.g. B" required>
+
+                    <label>Edge Weight</label>
+                    <input type="number" name="weight" value="1" step="any" required>
+
+                    <label>Graph Type</label>
+                    <select name="directed">
+                        <option value="false">Undirected</option>
+                        <option value="true">Directed</option>
+                    </select>
+
+                    <button type="submit">Add Edge</button>
+                </form>
+            </div>
+
+            <div class="card">
+                <h2>Remove Edge</h2>
+                <p>Disconnect two connected vertices.</p>
+
+                <form method="POST">
+                    <input type="hidden" name="action" value="remove_edge">
+
+                    <label>Source Vertex</label>
+                    <input type="text" name="source" placeholder="e.g. A" required>
+
+                    <label>Destination Vertex</label>
+                    <input type="text" name="destination" placeholder="e.g. B" required>
+
+                    <button type="submit" class="danger">Remove Edge</button>
+                </form>
+            </div>
+
+            <div class="card">
+                <h2>Graph Options</h2>
+
+                <form method="POST">
+                    <input type="hidden" name="action" value="load_example">
+                    <button type="submit" class="secondary">Load Sample Graph</button>
+                </form>
+
+                <form method="POST" onsubmit="return confirm('Are you sure you want to clear the graph?');">
+                    <input type="hidden" name="action" value="clear">
+                    <button type="submit" class="danger">Clear Graph</button>
+                </form>
+            </div>
+
+        </div>
+
+        <div class="card visualization">
+
+            <div class="visualization-header">
+                <h2>Graph Visualization</h2>
+                <span class="node-count">{{ total_vertices }} vertices</span>
+            </div>
+
+            {% if error %}
+                <div class="message error">{{ error }}</div>
+            {% else %}
+                <div class="message">{{ message }}</div>
+            {% endif %}
+
+            <div class="graph-area">
+
+                {% if total_vertices > 0 %}
+
+                    <svg id="graphSvg" viewBox="0 0 900 410" preserveAspectRatio="xMidYMid meet">
+
+                        <defs>
+                            <marker id="arrow"
+                                markerWidth="10"
+                                markerHeight="10"
+                                refX="8"
+                                refY="3"
+                                orient="auto">
+
+                                <path d="M0,0 L0,6 L9,3 z" fill="#8f1717"></path>
+
+                            </marker>
+                        </defs>
+
+                    </svg>
+
+                {% else %}
+
+                    <div class="empty">
+                        <h2>Your Graph Is Empty</h2>
+                        <p>Add vertices and edges to begin building your graph.</p>
+                    </div>
+
+                {% endif %}
+
+            </div>
+
+            <div class="data-section">
+
+                <div class="data-box">
+                    <h3>Adjacency List</h3>
+
+                    {% for vertex, connections in graph_data.items() %}
+
+                        <p>
+                            <strong>{{ vertex }}</strong> →
+
+                            {% if connections %}
+
+                                {% for destination, weight in connections.items() %}
+                                    {{ destination }} ({{ weight }}){% if not loop.last %}, {% endif %}
+                                {% endfor %}
+
+                            {% else %}
+
+                                No connections
+
+                            {% endif %}
+                        </p>
+
+                    {% else %}
+
+                        <p>No vertices available.</p>
+
+                    {% endfor %}
+                </div>
+
+                <div class="data-box">
+                    <h3>Edge List</h3>
+
+                    {% for edge in edges %}
+
+                        <p>
+                            ({{ edge.source }}, {{ edge.destination }})
+                            - Weight: {{ edge.weight }}
+                        </p>
+
+                    {% else %}
+
+                        <p>No edges available.</p>
+
+                    {% endfor %}
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+    const graphData = {{ graph_data | tojson }};
+    const isDirected = {{ directed | tojson }};
+
+    const svg = document.getElementById("graphSvg");
+
+    if (svg) {
+
+        const vertices = Object.keys(graphData);
+        const positions = {};
+
+        const centerX = 450;
+        const centerY = 205;
+        const radius = Math.min(145, 55 + vertices.length * 12);
+
+        vertices.forEach((vertex, index) => {
+
+            const angle = (2 * Math.PI * index / vertices.length) - Math.PI / 2;
+
+            positions[vertex] = {
+                x: centerX + radius * Math.cos(angle),
+                y: centerY + radius * Math.sin(angle)
+            };
+
+        });
+
+        const edgesGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
+
+        vertices.forEach(source => {
+
+            Object.entries(graphData[source]).forEach(([destination, weight]) => {
+
+                if (!isDirected && source > destination) return;
+
+                const start = positions[source];
+                const end = positions[destination];
+
+                const dx = end.x - start.x;
+                const dy = end.y - start.y;
+                const length = Math.sqrt(dx * dx + dy * dy);
+
+                const offset = 27;
+
+                const x1 = start.x + (dx / length) * offset;
+                const y1 = start.y + (dy / length) * offset;
+
+                const x2 = end.x - (dx / length) * offset;
+                const y2 = end.y - (dy / length) * offset;
+
+                const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+
+                line.setAttribute("x1", x1);
+                line.setAttribute("y1", y1);
+                line.setAttribute("x2", x2);
+                line.setAttribute("y2", y2);
+                line.setAttribute("class", "edge");
+
+                if (isDirected) {
+                    line.setAttribute("marker-end", "url(#arrow)");
+                }
+
+                edgesGroup.appendChild(line);
+
+                const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+
+                text.setAttribute("x", (start.x + end.x) / 2);
+                text.setAttribute("y", (start.y + end.y) / 2 - 9);
+                text.setAttribute("class", "weight");
+                text.textContent = weight;
+
+                edgesGroup.appendChild(text);
+
+            });
+
+        });
+
+        svg.appendChild(edgesGroup);
+
+        vertices.forEach(vertex => {
+
+            const position = positions[vertex];
+
+            const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+
+            circle.setAttribute("cx", position.x);
+            circle.setAttribute("cy", position.y);
+            circle.setAttribute("r", 26);
+            circle.setAttribute("class", "node");
+
+            svg.appendChild(circle);
+
+            const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+
+            text.setAttribute("x", position.x);
+            text.setAttribute("y", position.y);
+            text.setAttribute("class", "node-text");
+            text.textContent = vertex;
+
+            svg.appendChild(text);
+
+        });
+
+    }
+</script>
+</body>
+</html>
